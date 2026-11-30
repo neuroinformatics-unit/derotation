@@ -11,7 +11,8 @@ import pooch
 
 # URL to the remote data repository on GIN
 DATA_URL = (
-    "https://gin.g-node.org/neuroinformatics/derotation_examples/raw/master/"
+    "https://gin.swc.ucl.ac.uk/neuroinformatics/"
+    "derotation_examples/raw/master/"
 )
 
 # Save data in ~/.derotation/data

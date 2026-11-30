@@ -12,14 +12,14 @@ from derotation.simulate.synthetic_data import SyntheticData
 # -----------------------------------------------------
 
 
-@pytest.mark.parametrize("center_of_rotation_initial", [(44, 51), (51, 44)])
+@pytest.mark.parametrize("center_of_rotation_offset", [(-6, 1), (1, -6)])
 def test_derotation_with_shifted_center(
-    center_of_rotation_initial: Tuple[int, int],
+    center_of_rotation_offset: Tuple[int, int],
 ):
     """Test if the two circles are detected in the derotated stack
     at the expected locations when the center of rotation is estimated
     with the incremental pipeline. It is parametrized with two different
-    initial centers of rotation.
+    offsets of the center of rotation from the image center.
 
     It allows some error tolerance in the center of the detected blobs,
     precisely 5% of the image length. This is because the derotation
@@ -29,12 +29,12 @@ def test_derotation_with_shifted_center(
 
     Parameters
     ----------
-    center_of_rotation_initial : Tuple[int, int]
-        Center of rotation
+    center_of_rotation_offset : Tuple[int, int]
+        Offset of the center of rotation from the image center
     """
 
-    # Create a test image with two circles
-    s_data = SyntheticData()
+    # Create a test image with two circles, rotating around the shifted center
+    s_data = SyntheticData(center_of_rotation_offset=center_of_rotation_offset)
 
     # Run the integration pipeline and obtain the derotated stack
     s_data.integration_pipeline()
@@ -42,7 +42,7 @@ def test_derotation_with_shifted_center(
     assert_blob_detection(
         s_data.derotated_sinusoidal,
         s_data.center_of_bright_cell,
-        center_of_rotation_initial,
+        center_of_rotation_offset,
     )
 
 

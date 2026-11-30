@@ -71,8 +71,8 @@ These pipelines are designed for a specific experimental setup. They expect anal
 The following inputs are required:
 
 - A **numpy array** of analog signals, with four channels in this order:
-  1. **Line clock** – signals the start of a new line (from ScanImage)
-  2. **Frame clock** – signals the start of a new frame (from ScanImage)
+  1. **Frame clock** – signals the start of a new frame (from ScanImage)
+  2. **Line clock** – signals the start of a new line (from ScanImage)
   3. **Rotation ON signal** – indicates when the motor is rotating
   4. **Rotation ticks** – used to compute rotation angles (from the step motor)
 

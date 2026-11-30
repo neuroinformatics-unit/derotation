@@ -49,6 +49,8 @@ With `derotation` you can:
 - Verify the quality of the derotation using debugging plotting tools
 - Batch-process multiple datasets with consistent configuration files
 
+The pipelines (`FullPipeline` and `IncrementalPipeline`) expect the input format of the setup they were built for: a TIFF movie, the analog signals from ScanImage and the rotation motor (frame clock, line clock, rotation-on and motor ticks, as a `.npy` or `.bin` file) and a table of rotation speeds and directions (`.csv` or `.mat`). See [Data Format and Requirements](https://derotation.neuroinformatics.dev/user_guide/key_concepts.html#data-format-and-requirements) for the exact layout. For data in another format, call the core function `derotate_an_image_array_line_by_line` directly with the movie and one angle per line.
+
 ## Data Source & Funding
 
 Sample data used for examples and figures can be found [on GIN](https://gin.swc.ucl.ac.uk/neuroinformatics/derotation_examples).

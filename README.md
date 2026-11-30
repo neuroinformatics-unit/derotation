@@ -22,6 +22,20 @@ conda activate derotation-env
 pip install derotation
 ```
 
+Or without conda, using Python's built-in `venv`:
+```bash
+python3.12 -m venv derotation-env
+source derotation-env/bin/activate
+pip install derotation
+```
+
+or with [uv](https://docs.astral.sh/uv/):
+```bash
+uv venv --python 3.12 derotation-env
+source derotation-env/bin/activate
+uv pip install derotation
+```
+
 > [!Note]
 > Read the [documentation](https://derotation.neuroinformatics.dev) for more information, including [examples](https://derotation.neuroinformatics.dev/examples/index.html) and [API reference](https://derotation.neuroinformatics.dev/api_index.html).
 
@@ -37,7 +51,7 @@ With `derotation` you can:
 
 ## Data Source & Funding
 
-Sample data used for examples and figures can be found [on Gin](https://gin.g-node.org/neuroinformatics/derotation_examples).
+Sample data used for examples and figures can be found [on GIN](https://gin.g-node.org/neuroinformatics/derotation_examples).
 
 All microscopy data has been acquired with a 3-photon microscope by [Simon Weiler](https://github.com/simonweiler) in the [Margrie Lab](https://www.sainsburywellcome.org/web/groups/margrie-lab) as described by [Cloves and Margrie](https://doi.org/10.1364/BOE.544383).
 

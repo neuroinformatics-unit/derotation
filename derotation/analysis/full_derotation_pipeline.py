@@ -31,6 +31,91 @@ from derotation.load_data.custom_data_loaders import (
 )
 
 
+def anchor_lines_to_frames(
+    line_start: np.ndarray,
+    line_end: np.ndarray,
+    frame_start: np.ndarray,
+    frame_end: np.ndarray,
+    num_frames: int,
+    num_lines_per_frame: int,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Keeps exactly one line clock pulse for each line of the saved frames.
+
+    The clocks do not match the saved stack one to one: the line clock
+    can carry pulses that are not lines (a short pulse when the
+    acquisition starts), and both clocks keep running for frames that
+    were clocked but not saved. This function drops line pulses narrower
+    than half the median line pulse, keeps the first ``num_frames``
+    frame pulses, and for each of them the first ``num_lines_per_frame``
+    line pulses that start at or after it.
+
+    Parameters
+    ----------
+    line_start, line_end : np.ndarray
+        Start and end times of the line clock pulses.
+    frame_start, frame_end : np.ndarray
+        Start and end times of the frame clock pulses.
+    num_frames : int
+        Number of frames in the saved image stack.
+    num_lines_per_frame : int
+        Number of lines in each frame.
+
+    Returns
+    -------
+    Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]
+        ``line_start`` and ``line_end`` with ``num_frames *
+        num_lines_per_frame`` pulses in scan order, and ``frame_start`` and
+        ``frame_end`` with ``num_frames`` pulses.
+
+    Raises
+    ------
+    ValueError
+        If there are fewer frame pulses than saved frames, or if a saved
+        frame has fewer line pulses than lines before the next frame
+        pulse.
+    """
+    # a pulse still on when the recording stops has a start and no end
+    num_lines = min(len(line_start), len(line_end))
+    line_start = np.asarray(line_start)[:num_lines]
+    line_end = np.asarray(line_end)[:num_lines]
+    num_frame_pulses = min(len(frame_start), len(frame_end))
+    if num_frame_pulses < num_frames:
+        raise ValueError(
+            f"The frame clock has {num_frame_pulses} pulses, fewer than "
+            f"the {num_frames} frames in the image stack."
+        )
+
+    widths = line_end - line_start
+    is_line = widths >= 0.5 * np.median(widths)
+    line_start = line_start[is_line]
+    line_end = line_end[is_line]
+
+    first_line = np.searchsorted(line_start, frame_start[:num_frames])
+    line_idx = first_line[:, None] + np.arange(num_lines_per_frame)
+    next_frame_start = np.append(frame_start[1 : num_frames + 1], np.inf)[
+        :num_frames
+    ]
+    last_line = line_idx[:, -1]
+    too_short = (last_line >= len(line_start)) | (
+        line_start[np.minimum(last_line, len(line_start) - 1)]
+        >= next_frame_start
+    )
+    if too_short.any():
+        raise ValueError(
+            f"Frame {np.argmax(too_short)} has fewer than "
+            f"{num_lines_per_frame} line clock pulses before the next "
+            "frame starts."
+        )
+
+    line_idx = line_idx.ravel()
+    return (
+        line_start[line_idx],
+        line_end[line_idx],
+        np.asarray(frame_start)[:num_frames],
+        np.asarray(frame_end)[:num_frames],
+    )
+
+
 class FullPipeline:
     """
     ``FullPipeline`` is a class that derotates an image stack
@@ -337,6 +422,19 @@ class FullPipeline:
             self.frame_end,
         ) = self.get_start_end_times_with_threshold(
             self.frame_clock, self.std_coef
+        )
+        (
+            self.line_start,
+            self.line_end,
+            self.frame_start,
+            self.frame_end,
+        ) = anchor_lines_to_frames(
+            self.line_start,
+            self.line_end,
+            self.frame_start,
+            self.frame_end,
+            self.num_frames,
+            self.num_lines_per_frame,
         )
 
         (

@@ -246,10 +246,11 @@ class FullPipeline:
 
         self.frame_rate = self.config["frame_rate"]
 
+        self.debug_plots_folder = Path(
+            self.config["paths_write"]["debug_plots_folder"]
+        )
+
         if self.debugging_plots:
-            self.debug_plots_folder = Path(
-                self.config["paths_write"]["debug_plots_folder"]
-            )
             Path(self.debug_plots_folder).mkdir(parents=True, exist_ok=True)
 
             #  unlink previous debug plots

@@ -22,7 +22,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 # File registry with SHA256 checksums for data integrity validation
 REGISTRY = {
     "angles_per_line.npy": (
-        "0a5dab081acdfb47ebd5cdda4094cc622b1ff708c63f6fadc1e7898d30789896"
+        "b4c96d092e86f3b7f6720280863a13a32638dbb271c94a9a4bfde5eeede7779d"
     ),
     "rotation_sample.tif": (
         "ad8aae61cda9495d9006fb37a1f87be8b6dd6477318b1e8a409417cace208f56"

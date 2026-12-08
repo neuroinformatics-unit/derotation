@@ -31,8 +31,7 @@ def test_derotator_by_line_with_center(angles, center):
         )
         target_image = np.array(target_image.convert("L"))
 
-        compare_images
-        (
+        compare_images(
             i,
             derotated_frame,
             target_image,

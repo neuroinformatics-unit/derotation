@@ -14,7 +14,7 @@ from typing import Optional, Tuple
 
 import numpy as np
 import tqdm
-from scipy.ndimage import affine_transform, convolve
+from scipy.ndimage import affine_transform, binary_fill_holes, convolve
 
 
 def derotate_an_image_array_line_by_line(
@@ -180,7 +180,7 @@ def derotate_an_image_array_line_by_line(
             rotated_coords = rotation_matrix @ centered_coords
 
             # Shift back the rotated coordinates to the image space
-            final_coords = (rotated_coords + center).astype(int)
+            final_coords = np.round(rotated_coords + center).astype(int)
 
             # Valid coordinates that fall within image bounds
             valid_mask = (
@@ -242,7 +242,11 @@ def derotate_an_image_array_line_by_line(
                 cval=0,
             )
 
-            holes = (~valid_pixels) & (neighbor_count >= 7)
+            holes = (
+                binary_fill_holes(valid_pixels)
+                & ~valid_pixels
+                & (neighbor_count > 0)
+            )
 
             if np.any(holes):
                 interpolated = neighbor_sum[holes] / neighbor_count[holes]

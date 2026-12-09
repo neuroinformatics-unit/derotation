@@ -100,7 +100,9 @@ def test_derotation_does_not_leave_blank_holes_inside_image():
     """Derotation should not leave significant blank gaps in the image."""
     num_frames, size = 180, 256
     image_stack = np.full((num_frames, size, size), 255, dtype=np.uint8)
-    rot_deg_line = np.linspace(0, 90, num_frames * size)
+    rot_deg_line = 90 * np.sin(
+        np.linspace(0, 4 * np.pi, num_frames * size)
+    )
 
     derotated = derotate_an_image_array_line_by_line(
         image_stack,
@@ -117,4 +119,4 @@ def test_derotation_does_not_leave_blank_holes_inside_image():
         [100 * np.mean(frame[inside] == 0) for frame in derotated]
     )
 
-    assert blank_percent.max() < 1.0
+    assert np.all(blank_percent == 0)

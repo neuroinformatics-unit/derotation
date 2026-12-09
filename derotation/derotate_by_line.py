@@ -14,7 +14,7 @@ from typing import Optional, Tuple
 
 import numpy as np
 import tqdm
-from scipy.ndimage import affine_transform
+from scipy.ndimage import affine_transform, binary_fill_holes, convolve
 
 
 def derotate_an_image_array_line_by_line(
@@ -136,10 +136,17 @@ def derotate_an_image_array_line_by_line(
                 derotated_filled_image[:line_counter] = image_stack[
                     image_counter
                 ][:line_counter]
+                valid_pixels = np.zeros_like(
+                    derotated_filled_image, dtype=bool
+                )
+                valid_pixels[:line_counter] = True
             elif previous_image_completed:
                 derotated_filled_image = (
                     np.ones_like(image_stack[image_counter])
                     * blank_pixels_value
+                )
+                valid_pixels = np.zeros_like(
+                    derotated_filled_image, dtype=bool
                 )
 
             rotation_completed = False
@@ -173,7 +180,7 @@ def derotate_an_image_array_line_by_line(
             rotated_coords = rotation_matrix @ centered_coords
 
             # Shift back the rotated coordinates to the image space
-            final_coords = (rotated_coords + center).astype(int)
+            final_coords = np.round(rotated_coords + center).astype(int)
 
             # Valid coordinates that fall within image bounds
             valid_mask = (
@@ -187,6 +194,10 @@ def derotate_an_image_array_line_by_line(
             derotated_filled_image[
                 final_coords[0][valid_mask], final_coords[1][valid_mask]
             ] = line[valid_mask]
+
+            valid_pixels[
+                final_coords[0][valid_mask], final_coords[1][valid_mask]
+            ] = True
 
             previous_image_completed = False
 
@@ -214,6 +225,37 @@ def derotate_an_image_array_line_by_line(
                 derotated_filled_image[line_counter + 1 :] = image_stack[
                     image_counter
                 ][line_counter + 1 :]
+                valid_pixels[line_counter + 1 :] = True
+
+            # Interpolate missing pixels from measured neighbours.
+            kernel = np.ones((3, 3), dtype=np.float64)
+            kernel[1, 1] = 0
+
+            valid_float = valid_pixels.astype(np.float64)
+            neighbor_count = convolve(
+                valid_float, kernel, mode="constant", cval=0
+            )
+            neighbor_sum = convolve(
+                derotated_filled_image.astype(np.float64) * valid_float,
+                kernel,
+                mode="constant",
+                cval=0,
+            )
+
+            holes = (
+                binary_fill_holes(valid_pixels)
+                & ~valid_pixels
+                & (neighbor_count > 0)
+            )
+
+            if np.any(holes):
+                interpolated = neighbor_sum[holes] / neighbor_count[holes]
+                if np.issubdtype(derotated_filled_image.dtype, np.integer):
+                    interpolated = np.rint(interpolated)
+
+                derotated_filled_image[holes] = interpolated.astype(
+                    derotated_filled_image.dtype
+                )
 
             derotated_image_stack[image_counter] = derotated_filled_image
             previous_image_completed = True

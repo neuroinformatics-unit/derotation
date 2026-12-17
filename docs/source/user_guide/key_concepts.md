@@ -110,7 +110,7 @@ Derotation offers two approaches for estimating the center:
 
 This method searches for the correct center of rotation by derotating the whole movie and minimizing a custom metric, computed through the function {func}`derotation.analysis.metrics.ptd_of_most_detected_blob`. It requires the average image of the derotated movie at different rotations angles, and from them detects blobs, searches for the most frequent and calculates the Point-to-Point Distance (PTD) for it across blob centers at different rotation angles.
 
-It is robust but computationally expensive.
+It relies on finding the same bright cell in the mean image of every angle, so it suits sparsely labelled data with a few strongly labelled cells. It is tested on synthetic data with a known center of rotation and was used on one sparsely labelled three-photon dataset, but it has not been tested on densely labelled data, such as typical two-photon recordings. It is also slow, because every candidate center means derotating the whole movie.
 
 **Ellipse fitting via {class}`derotation.analysis.incremental_derotation_pipeline.IncrementalPipeline`**
 

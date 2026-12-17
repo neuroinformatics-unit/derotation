@@ -94,3 +94,10 @@ def test_derotate_cropped_image_matches_cropped_square_result():
     filled = cropped != 0
     assert filled.mean() > 0.6
     assert np.mean(cropped[filled] == expected[filled]) > 0.99
+
+
+@pytest.mark.parametrize("num_angles", [3 * 32 - 1, 3 * 32 + 1])
+def test_wrong_number_of_angles_raises(num_angles):
+    image_stack = np.zeros((3, 32, 32))
+    with pytest.raises(ValueError, match="one angle per line"):
+        derotate_an_image_array_line_by_line(image_stack, np.zeros(num_angles))

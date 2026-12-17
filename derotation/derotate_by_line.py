@@ -57,7 +57,15 @@ def derotate_an_image_array_line_by_line(
     image_stack : np.ndarray
         The image stack to be derotated.
     rot_deg_line : np.ndarray
-        The rotation angles by line.
+        The angle, in degrees, by which to rotate each line of the stack:
+        a 1D array with exactly one angle per line,
+        ``num_frames * num_lines_per_frame`` values in scan order (all the
+        lines of the first frame, then of the second, and so on). A
+        positive angle rotates a line counterclockwise as the image is
+        displayed, with row 0 at the top. The values are the correction to
+        apply, not the sample's position: if the measured angle of the
+        sample is counted counterclockwise, pass the measured angles with
+        the sign flipped.
     center : tuple, optional
         The center of rotation (x, y). If not provided, defaults to the
         center of the image.
@@ -109,7 +117,14 @@ def derotate_an_image_array_line_by_line(
     previous_image_completed = True
     rotation_completed = True
 
-    rot_deg_line = rot_deg_line[: num_lines_per_frame * len(image_stack)]
+    rot_deg_line = np.asarray(rot_deg_line)
+    expected_num_angles = num_lines_per_frame * len(image_stack)
+    if rot_deg_line.shape != (expected_num_angles,):
+        raise ValueError(
+            f"rot_deg_line has shape {rot_deg_line.shape}, expected one "
+            f"angle per line: ({expected_num_angles},) for "
+            f"{len(image_stack)} frames of {num_lines_per_frame} lines."
+        )
 
     for i, angle in tqdm.tqdm(
         enumerate(rot_deg_line), total=len(rot_deg_line)

@@ -65,9 +65,47 @@ Both pipelines accept a **configuration dictionary** (see the [configuration gui
 - A text file containing the estimated optimal center of rotation
 - Log files
 
-You can create custom pipelines by subclassing `FullPipeline` and overriding the relevant methods.
-
 See the [usage example](../examples/pipeline_with_real_data.rst) for how to instantiate `FullPipeline`, run it, and inspect its attributes and outputs.
+
+#### Writing your own pipeline
+
+`FullPipeline` reads the files and analog signals of the setup it was written for. To run the same processing on data from another setup, subclass {class}`derotation.analysis.base_pipeline.BasePipeline` and implement two methods:
+
+- `load_data` sets `image_stack`, the raw movie with shape `(frames, lines, pixels)`, and any setting that should not keep its default, such as where to save the output.
+- `compute_rotation_angles` sets `rot_deg_line`, one angle per line as described in the core function section above. It can also set `rot_deg_frame`, one angle per frame; otherwise the angle of each frame's first line is used.
+
+Calling the pipeline then finds the image offset, finds the center of rotation with Bayesian optimization, derotates the movie line by line, masks it, computes a quality metric and saves the derotated movie as a TIFF. For example, for a movie saved as a TIFF and its angles saved as a NumPy array:
+
+```python
+from pathlib import Path
+
+import numpy as np
+import tifffile
+
+from derotation.analysis.base_pipeline import BasePipeline
+
+
+class MyPipeline(BasePipeline):
+    def __init__(self, tif_path, angles_path, output_folder):
+        self.tif_path = tif_path
+        self.angles_path = angles_path
+        self.output_folder = Path(output_folder)
+        super().__init__()
+
+    def load_data(self):
+        self.image_stack = tifffile.imread(self.tif_path)
+        self.file_saving_path_with_name = self.output_folder / "derotated"
+        self.debug_plots_folder = self.output_folder / "debug_plots"
+
+    def compute_rotation_angles(self):
+        self.rot_deg_line = np.load(self.angles_path)
+
+
+pipeline = MyPipeline("movie.tif", "angles_per_line.npy", "output")
+pipeline()
+```
+
+The other settings, such as `center_of_rotation`, `debugging_plots` or the Bayesian optimization parameters, are listed with their defaults in {class}`derotation.analysis.base_pipeline.BasePipeline`. Any step can be replaced by overriding its method. The center of rotation search averages the frames whose angle rounds to each multiple of 10 degrees, so it needs frames at those angles; if your recording has none, or you already know the center, set `center_of_rotation` and override `set_optimal_center` with a method that does nothing.
 
 ---
 

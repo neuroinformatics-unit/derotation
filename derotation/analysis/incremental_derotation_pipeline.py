@@ -59,7 +59,6 @@ class IncrementalPipeline(FullPipeline):
         )
 
         self.save(self.masked_image_volume)
-        self.save_csv_with_derotation_data()
 
     def create_signed_rotation_array(self) -> np.ndarray:
         logging.info("Creating signed rotation array...")

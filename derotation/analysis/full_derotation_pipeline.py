@@ -18,13 +18,8 @@ import yaml
 from fancylog import fancylog
 from scipy.signal import butter, find_peaks, sosfilt
 from sklearn.cluster import KMeans
-from sklearn.mixture import GaussianMixture
-from tifffile import imwrite
 
-from derotation.analysis.bayesian_optimization import BO_for_derotation
-from derotation.analysis.mean_images import calculate_mean_images
-from derotation.analysis.metrics import ptd_of_most_detected_blob
-from derotation.derotate_by_line import derotate_an_image_array_line_by_line
+from derotation.analysis.base_pipeline import BasePipeline
 from derotation.load_data.custom_data_loaders import (
     get_analog_signals,
     read_randomized_stim_table,
@@ -116,7 +111,7 @@ def anchor_lines_to_frames(
     )
 
 
-class FullPipeline:
+class FullPipeline(BasePipeline):
     """
     ``FullPipeline`` is a class that derotates an image stack
     acquired with a rotating sample under a microscope.
@@ -138,6 +133,10 @@ class FullPipeline:
     In the constructor, it loads the config file, starts the logging
     process, and loads the data.
 
+    The steps that do not depend on the acquisition setup are inherited from
+    ``BasePipeline``. This class adds loading the data of the setup it was
+    written for and computing the rotation angles from its analog signals.
+
     Parameters
     ----------
     _config : Union[dict, str]
@@ -154,32 +153,7 @@ class FullPipeline:
             self.config = self.get_config(_config)
 
         self.start_logging()
-        self.load_data()
-
-    def __call__(self):
-        """Execute the steps necessary to derotate the image stack
-        from start to finish.
-        """
-        self.process_analog_signals()
-
-        self.offset = self.find_image_offset(self.image_stack[0])
-        self.set_optimal_center()
-
-        rotated_images = self.derotate_frames_line_by_line()
-        self.masked_image_volume = self.add_circle_mask(
-            rotated_images, self.mask_diameter
-        )
-        self.mean_images = calculate_mean_images(
-            self.masked_image_volume, self.rot_deg_frame, round_decimals=0
-        )
-        self.metric = ptd_of_most_detected_blob(
-            self.mean_images,
-            plot=self.debugging_plots,
-            debug_plots_folder=self.debug_plots_folder,
-        )
-
-        self.save(self.masked_image_volume)
-        self.save_csv_with_derotation_data()
+        super().__init__()
 
     def get_config(self, config_name: str) -> dict:
         """Loads config file from derotation/config folder.
@@ -370,6 +344,12 @@ class FullPipeline:
         self.n_iter = self.config["n_iter"]
 
     ### ----------------- Analog signals processing pipeline ------------- ###
+    def compute_rotation_angles(self):
+        """Computes the rotation angles by line and frame from the analog
+        signals, with ``process_analog_signals``.
+        """
+        self.process_analog_signals()
+
     def process_analog_signals(self):
         """From the analog signals (frame clock, line clock, full rotation,
         rotation ticks) calculates the rotation angles by line and frame.
@@ -1170,166 +1150,20 @@ class FullPipeline:
         plt.close()
 
     ### ----------------- Derotation ----------------- ###
-
-    def find_optimal_parameters(self):
-        """
-        Finds the optimal parameters for the derotation.
-        It calls the Bayesian Optimization algorithm implemented in
-        ``BO_for_derotation``.
-        """
-        logging.info("Finding optimal parameters...")
-
-        bo = BO_for_derotation(
-            self.image_stack,
-            self.rot_deg_line,
-            self.rot_deg_frame,
-            self.offset,
-            self.center_of_rotation,
-            self.delta,
-            self.init_points,
-            self.n_iter,
-            self.debug_plots_folder,
-        )
-
-        maximum = bo.optimize()
-
-        logging.info(f"Optimal parameters: {maximum}")
-        logging.info(f"Target: {maximum['target']}")
-
-        if maximum["target"] > -50:
-            # Consider a value of -50 as a threshold for the quality of the fit
-            logging.info("Using fitted center of rotation...")
-            x_center, y_center = maximum["params"].values()
-            self.center_of_rotation = (x_center, y_center)
-
-            #  write optimal center in a text file
-            with open(
-                self.debug_plots_folder / "optimal_center_of_rotation.txt", "w"
-            ) as f:
-                f.write(f"Optimal center of rotation: {x_center}, {y_center}")
-
-    def set_optimal_center(self):
-        """Checks if the optimal center of rotation is calculated.
-        If it is not calculated, it will calculate it.
-        """
-        try:
-            with open(
-                self.debug_plots_folder / "optimal_center_of_rotation.txt", "r"
-            ) as f:
-                optimal_center = f.read()
-                self.center_of_rotation = tuple(
-                    map(float, optimal_center.split(":")[1].split(","))
-                )
-                logging.info("Optimal center of rotation read from file.")
-        except FileNotFoundError:
-            logging.info("Optimal center of rotation not found, calculating.")
-            self.find_optimal_parameters()
-
-    def plot_max_projection_with_center(
-        self, stack, name="max_projection_with_center"
-    ):
-        """Plots the maximum projection of the image stack with the center
-        of rotation.
-        This plot will be saved in the ``debug_plots`` folder.
-        Please inspect it to check that the center of rotation is correctly
-        placed.
-        """
-        logging.info("Plotting max projection with center...")
-
-        max_projection = np.max(stack, axis=0)
-
-        fig, ax = plt.subplots(1, 1, figsize=(5, 5))
-
-        ax.imshow(max_projection, cmap="gray")
-        ax.scatter(
-            self.center_of_rotation[0],
-            self.center_of_rotation[1],
-            color="red",
-            marker="x",
-        )
-
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-
-        ax.axis("off")
-
-        plt.savefig(str(self.debug_plots_folder / name) + ".png")
-        plt.close()
-
     def derotate_frames_line_by_line(self) -> np.ndarray:
-        """Wrapper for the function ``derotate_an_image_array_line_by_line``.
-        Before calling the function, it finds the F0 image offset with
-        ``find_image_offset``.
+        """Derotates the image stack as ``BasePipeline`` does and, if
+        ``debugging_plots`` is ``True``, also saves the mean image of each
+        rotation.
 
         Returns
         -------
         np.ndarray
-            The rotated image stack.
+            The derotated image stack.
         """
-        logging.info("Starting derotation by line...")
-
+        derotated_image_stack = super().derotate_frames_line_by_line()
         if self.debugging_plots:
-            self.plot_max_projection_with_center(self.image_stack)
-
-        #  By default rotation_plane_angle and rotation_plane_orientation are 0
-        #  they have to be overwritten before calling the function.
-        #  To calculate them please use the ellipse fit.
-        derotated_image_stack = derotate_an_image_array_line_by_line(
-            self.image_stack,
-            self.rot_deg_line,
-            blank_pixels_value=self.offset,
-            center=self.center_of_rotation,
-            plotting_hook_line_addition=self.hooks.get(
-                "plotting_hook_line_addition"
-            ),
-            plotting_hook_image_completed=self.hooks.get(
-                "plotting_hook_image_completed"
-            ),
-            use_homography=self.rotation_plane_angle != 0,
-            rotation_plane_angle=self.rotation_plane_angle,
-            rotation_plane_orientation=self.rotation_plane_orientation,
-        )
-
-        if self.debugging_plots:
-            self.plot_max_projection_with_center(
-                derotated_image_stack,
-                name="derotated_max_projection_with_center",
-            )
             self.mean_image_for_each_rotation(derotated_image_stack)
-
-        logging.info("✨ Image stack derotated ✨")
         return derotated_image_stack
-
-    @staticmethod
-    def find_image_offset(img):
-        """Find the "F0", also called "image offset" for a given image.
-
-        Explanations: What is the image offset?
-        The PMT (photo-multiplier tube) adds an arbitrary offset to the
-        image that corresponds to 0 photons received. We can use a Gaussian
-        Mixture Model to find this offset by assuming that it will be the
-        smallest mean of the Gaussian components.
-
-        Why do we need to find it?
-        When we rotate the image, the pixels of the image that are not
-        sampled will be filled with the offset is order to correctly express
-        "0 photons received".
-
-        Parameters
-        ----------
-        img : np.ndarray
-            The image for which you want to find the offset.
-
-        Returns
-        -------
-        float
-            The offset.
-        """
-        gm = GaussianMixture(n_components=7, random_state=0).fit(
-            img[0].reshape(-1, 1)
-        )
-        offset = np.min(gm.means_)
-        return offset
 
     def mean_image_for_each_rotation(self, derotated_image_stack):
         """Calculates the mean image for each rotation and saves it in the
@@ -1355,80 +1189,17 @@ class FullPipeline:
             plt.close()
 
     ### ----------------- Saving ----------------- ###
-    @staticmethod
-    def add_circle_mask(
-        image_stack: np.ndarray,
-        diameter: int = 256,
-    ) -> np.ndarray:
-        """Adds a circular mask to the rotated image stack. It is useful
-        to hide the portions of the image that are not sampled equally
-        during the rotation.
-        If a diameter is specified, the image stack is cropped to match
-        the diameter. The mask is then added to the cropped image stack,
-        and the cropped image stack is padded to match the original size.
-        This is important when the images are registered to correct from
-        motion artifacts.
-
-        Parameters
-        ----------
-        image_stack : np.ndarray
-            The image stack that you want to mask.
-        diameter : int, optional
-            The diameter of the circular mask, by default 256
-
-        Returns
-        -------
-        np.ndarray
-            The masked image stack.
-        """
-        img_height, img_width = image_stack.shape[1:3]
-
-        #  crop the image to a centred diameter x diameter square
-        top = (img_height - diameter) // 2
-        left = (img_width - diameter) // 2
-        image_stack = image_stack[
-            :, top : top + diameter, left : left + diameter
-        ]
-
-        xx, yy = np.mgrid[:diameter, :diameter]
-
-        circle = (xx - diameter / 2) ** 2 + (yy - diameter / 2) ** 2
-        mask = circle < (diameter / 2) ** 2
-
-        img_min = np.nanmin(image_stack)
-
-        masked_img_array = []
-        for img in image_stack:
-            masked_img_array.append(np.where(mask, img, img_min))
-
-        # pad the image to match the original size
-        masked_img_array = np.pad(
-            masked_img_array,
-            (
-                (0, 0),
-                (top, img_height - diameter - top),
-                (left, img_width - diameter - left),
-            ),
-            "constant",
-            constant_values=img_min,
-        )
-
-        return np.array(masked_img_array)
-
     def save(self, masked: np.ndarray):
-        """Saves the masked image stack in the saving folder specified in the
-        config file.
+        """Saves the masked image stack as ``BasePipeline`` does, and a csv
+        file with the rotation angle, direction and speed of each frame.
 
         Parameters
         ----------
         masked : np.ndarray
             The masked derotated image stack.
         """
-        imwrite(
-            str(self.file_saving_path_with_name) + ".tif",
-            np.array(masked),
-        )
-        logging.info(f"Saving {str(self.file_saving_path_with_name) + '.tif'}")
+        super().save(masked)
+        self.save_csv_with_derotation_data()
 
     def save_csv_with_derotation_data(self):
         """Saves a csv file with the rotation angles by line and frame,

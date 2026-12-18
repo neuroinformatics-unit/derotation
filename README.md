@@ -44,7 +44,7 @@ To address certain neuroscience questions, it might be necessary to image the br
 
 With `derotation` you can:
 - Recover calcium imaging movies by **line-by-line derotation** that can be fed into standard analysis pipelines such as [suite2p](https://github.com/MouseLand/suite2p)
-- Estimate the **center of rotation** using Bayesian optimization
+- Estimate the **center of rotation** using Bayesian optimization (tested on synthetic data with a known center of rotation)
 - Validate improvements to the derotation algorithm and pipelines using synthetic data
 - Verify the quality of the derotation using debugging plotting tools
 - Batch-process multiple datasets with consistent configuration files

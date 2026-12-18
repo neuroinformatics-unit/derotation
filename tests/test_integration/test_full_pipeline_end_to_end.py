@@ -1,5 +1,6 @@
 import os
 
+import numpy as np
 import pandas as pd
 import pytest
 import tifffile
@@ -62,4 +63,10 @@ def test_full_pipeline_end_to_end(dataset, tmp_path):
     table = pd.read_csv(f"{pipeline.file_saving_path_with_name}.csv")
     assert len(table) == pipeline.num_frames
 
-    assert pipeline.metric < 20
+    #  the metric is a range (y plus x) over the mean images, so it grows
+    #  with their number: allow 5 px of scatter per axis, scaled by the
+    #  expected range of that many normal samples
+    n = len(pipeline.mean_images)
+    rng = np.random.default_rng(0)
+    expected_range = np.ptp(rng.standard_normal((10000, n)), axis=1).mean()
+    assert pipeline.metric < 2 * 5 * expected_range

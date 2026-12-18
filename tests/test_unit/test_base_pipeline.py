@@ -36,13 +36,12 @@ def test_base_pipeline_cannot_be_instantiated():
 
 
 def test_minimal_subclass_runs_end_to_end(tmp_path):
-    #  one frame per 10 degree step, as in the incremental protocol: the
-    #  center of rotation search averages frames at each 10 degree angle
+    #  a sinusoid from -360 to 360 degrees, with no frame held at any angle
     synthetic = SyntheticData(num_frames=36)
     image = synthetic.create_sample_image_with_cells()
     image = image + np.random.default_rng(0).normal(0, 5, image.shape)
     image_stack = np.array([image] * synthetic.num_frames)
-    angles, _ = synthetic.create_rotation_angles(image_stack.shape)
+    _, angles = synthetic.create_rotation_angles(image_stack.shape)
     rotated = Rotator(angles, image_stack).rotate_by_line()
 
     pipeline = ArrayPipeline(rotated, angles, tmp_path)
@@ -51,6 +50,9 @@ def test_minimal_subclass_runs_end_to_end(tmp_path):
     saved = tifffile.imread(tmp_path / "derotated.tif")
     assert saved.shape == rotated.shape
     assert len(pipeline.rot_deg_frame) == rotated.shape[0]
+    #  exact angle matching would find only the 180 degree orientation; the
+    #  10 degree bins, wrapped to 0-360, find 15 orientations
+    assert len(pipeline.mean_images) == 15
 
     def correlation_with_original(stack):
         return np.mean(

@@ -37,10 +37,10 @@ class BasePipeline(ABC):
     masks it, computes the mean image for each angle and a quality metric,
     and saves the result.
 
-    The center of rotation search and the quality metric average the frames
-    whose angle rounds to each multiple of 10 degrees, from 10 to 350, so
-    the recording needs frames at those angles. To skip the search, override
-    ``set_optimal_center`` with a method that keeps ``center_of_rotation``.
+    The center of rotation search and the quality metric group the frames
+    into 10 degree bins by angle, from 10 to 350, and average each bin.
+    To skip the search, override ``set_optimal_center`` with a method that
+    keeps ``center_of_rotation``.
 
     Attributes
     ----------
@@ -128,6 +128,7 @@ class BasePipeline(ABC):
             self.masked_image_volume,
             self.rot_deg_frame,
             round_decimals=0,
+            tolerance=5,
         )
         self.metric = ptd_of_most_detected_blob(
             self.mean_images,

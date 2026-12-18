@@ -105,7 +105,7 @@ pipeline = MyPipeline("movie.tif", "angles_per_line.npy", "output")
 pipeline()
 ```
 
-The other settings, such as `center_of_rotation`, `debugging_plots` or the Bayesian optimization parameters, are listed with their defaults in {class}`derotation.analysis.base_pipeline.BasePipeline`. Any step can be replaced by overriding its method. The center of rotation search averages the frames whose angle rounds to each multiple of 10 degrees, so it needs frames at those angles; if your recording has none, or you already know the center, set `center_of_rotation` and override `set_optimal_center` with a method that does nothing.
+The other settings, such as `center_of_rotation`, `debugging_plots` or the Bayesian optimization parameters, are listed with their defaults in {class}`derotation.analysis.base_pipeline.BasePipeline`. Any step can be replaced by overriding its method. The center of rotation search groups the frames into 10 degree bins by angle, from 10 to 350; if you already know the center, set `center_of_rotation` and override `set_optimal_center` with a method that does nothing.
 
 ---
 

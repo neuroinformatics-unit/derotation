@@ -102,7 +102,10 @@ class BO_for_derotation:
             )
 
             mean_images = calculate_mean_images(
-                derotated_chunk, self.rot_deg_frame, round_decimals=0
+                derotated_chunk,
+                self.rot_deg_frame,
+                round_decimals=0,
+                tolerance=5,
             )
 
             plt.imshow(mean_images[0], cmap="gray")

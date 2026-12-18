@@ -345,12 +345,6 @@ class FullPipeline(BasePipeline):
 
     ### ----------------- Analog signals processing pipeline ------------- ###
     def compute_rotation_angles(self):
-        """Computes the rotation angles by line and frame from the analog
-        signals, with ``process_analog_signals``.
-        """
-        self.process_analog_signals()
-
-    def process_analog_signals(self):
         """From the analog signals (frame clock, line clock, full rotation,
         rotation ticks) calculates the rotation angles by line and frame.
 

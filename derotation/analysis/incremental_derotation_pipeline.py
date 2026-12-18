@@ -50,7 +50,7 @@ class IncrementalPipeline(FullPipeline):
         After processing the analog signals, the image stack is rotated by
         frame and then registered using phase cross correlation.
         """
-        self.process_analog_signals()
+        self.compute_rotation_angles()
         self.offset = self.find_image_offset(self.image_stack[0])
 
         rotated_images = self.derotate_frames_line_by_line()

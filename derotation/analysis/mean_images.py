@@ -10,10 +10,17 @@ import numpy as np
 
 
 def calculate_mean_images(
-    image_stack: np.ndarray, rot_deg_frame: np.ndarray, round_decimals: int = 2
+    image_stack: np.ndarray,
+    rot_deg_frame: np.ndarray,
+    round_decimals: int = 2,
+    tolerance: float = 0,
 ) -> np.ndarray:
     """Calculate the mean images for each rotation angle. This required
     to calculate the shifts using phase cross correlation.
+
+    Angles are wrapped to 0-360 degrees, so -10 and 350 are the same
+    orientation, and frames are averaged in bins centred on 10, 20, ...,
+    350 degrees.
 
     Parameters
     ----------
@@ -23,6 +30,10 @@ def calculate_mean_images(
         The rotation angles for each frame.
     round_decimals : int, optional
         The number of decimals to round the angles to, by default 2
+    tolerance : float, optional
+        Half-width of each bin in degrees, by default 0, which keeps only
+        the frames whose rounded angle equals the bin centre. With 5,
+        every frame between 5 and 355 degrees falls in one bin.
 
     Returns
     -------
@@ -40,11 +51,15 @@ def calculate_mean_images(
         "Mismatch in the number of images and angles"
     )
 
-    rounded_angles = np.round(angles_subset, round_decimals)
+    rounded_angles = np.round(angles_subset, round_decimals) % 360
 
     mean_images = []
     for i in np.arange(10, 360, 10):
-        images = image_stack[rounded_angles == i]
+        offset = rounded_angles - i
+        in_bin = (offset == 0) | (
+            (offset >= -tolerance) & (offset < tolerance)
+        )
+        images = image_stack[in_bin]
         if len(images) == 0:
             # np.mean of no images is an all-NaN image, not an error
             logging.warning(f"Angle {i} not found in the image stack")

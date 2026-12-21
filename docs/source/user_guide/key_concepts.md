@@ -32,6 +32,13 @@ Use {func}`derotation.derotate_by_line.derotate_an_image_array_line_by_line` to 
 - The original multi-photon movie (expects only one imaging plane)
 - Rotation angle per line
 
+The angles are a 1D array with exactly one value per line, `num_frames * num_lines_per_frame` values in scan order (all the lines of the first frame, then of the second, and so on); the function raises an error if the length is different. A positive angle rotates a line counterclockwise as the image is displayed, with row 0 at the top. The values are the correction to apply, so if your sample's angle is measured counterclockwise, flip its sign.
+
+To build the array from your own recording:
+1. Take one timestamp per saved line, for example the start of each line clock pulse, keeping only the lines of the frames that were saved.
+2. Sample the sample's angle at each of those timestamps (interpolating between the rotation encoder readings).
+3. Flip the sign if the angle was measured counterclockwise, and concatenate the frames in scan order.
+
 This is ideal for testing and debugging with synthetic or preprocessed data.
 
 Please refer to the [example on how to use the core function](../examples/core_function.rst) for a demonstration of how to use {func}`derotation.derotate_by_line.derotate_an_image_array_line_by_line`.
@@ -71,8 +78,8 @@ These pipelines are designed for a specific experimental setup. They expect anal
 The following inputs are required:
 
 - A **numpy array** of analog signals, with four channels in this order:
-  1. **Line clock** – signals the start of a new line (from ScanImage)
-  2. **Frame clock** – signals the start of a new frame (from ScanImage)
+  1. **Frame clock** – signals the start of a new frame (from ScanImage)
+  2. **Line clock** – signals the start of a new line (from ScanImage)
   3. **Rotation ON signal** – indicates when the motor is rotating
   4. **Rotation ticks** – used to compute rotation angles (from the step motor)
 
@@ -103,7 +110,7 @@ Derotation offers two approaches for estimating the center:
 
 This method searches for the correct center of rotation by derotating the whole movie and minimizing a custom metric, computed through the function {func}`derotation.analysis.metrics.ptd_of_most_detected_blob`. It requires the average image of the derotated movie at different rotations angles, and from them detects blobs, searches for the most frequent and calculates the Point-to-Point Distance (PTD) for it across blob centers at different rotation angles.
 
-It is robust but computationally expensive.
+It tracks the position of the most consistently detected bright cell across the mean images at each angle, so it needs at least one cell that stands out in those images. It is tested on synthetic data with a known center of rotation. It is slow, because every candidate center means derotating the whole movie.
 
 **Ellipse fitting via {class}`derotation.analysis.incremental_derotation_pipeline.IncrementalPipeline`**
 

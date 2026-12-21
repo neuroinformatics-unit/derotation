@@ -100,7 +100,9 @@ def test_derotation_does_not_leave_blank_holes_inside_image():
     """Derotation should not leave significant blank gaps in the image."""
     num_frames, size = 180, 256
     image_stack = np.full((num_frames, size, size), 255, dtype=np.uint8)
-    rot_deg_line = 90 * np.sin(np.linspace(0, 4 * np.pi, num_frames * size))
+    rot_deg_line = 90 * np.sin(
+        np.linspace(0, 4 * np.pi, num_frames * size)
+    )
 
     derotated = derotate_an_image_array_line_by_line(
         image_stack,
@@ -118,3 +120,10 @@ def test_derotation_does_not_leave_blank_holes_inside_image():
     )
 
     assert np.all(blank_percent == 0)
+
+
+@pytest.mark.parametrize("num_angles", [3 * 32 - 1, 3 * 32 + 1])
+def test_wrong_number_of_angles_raises(num_angles):
+    image_stack = np.zeros((3, 32, 32))
+    with pytest.raises(ValueError, match="one angle per line"):
+        derotate_an_image_array_line_by_line(image_stack, np.zeros(num_angles))

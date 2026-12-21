@@ -34,7 +34,7 @@ from derotation.sample_data import fetch_data
 
 angles_path = fetch_data("angles_per_line.npy")
 print(f"Loading per-line rotation angles from {angles_path}")
-angles_per_line = np.load(angles_path)  # Shape: (height,)
+angles_per_line = np.load(angles_path)  # Shape: (num_frames * height,)
 
 # %%
 # Load the TIFF stack (shape: num_frames × height × width)

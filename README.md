@@ -22,6 +22,20 @@ conda activate derotation-env
 pip install derotation
 ```
 
+Or without conda, using Python's built-in `venv`:
+```bash
+python3.12 -m venv derotation-env
+source derotation-env/bin/activate
+pip install derotation
+```
+
+or with [uv](https://docs.astral.sh/uv/):
+```bash
+uv venv --python 3.12 derotation-env
+source derotation-env/bin/activate
+uv pip install derotation
+```
+
 > [!Note]
 > Read the [documentation](https://derotation.neuroinformatics.dev) for more information, including [examples](https://derotation.neuroinformatics.dev/examples/index.html) and [API reference](https://derotation.neuroinformatics.dev/api_index.html).
 
@@ -30,14 +44,16 @@ To address certain neuroscience questions, it might be necessary to image the br
 
 With `derotation` you can:
 - Recover calcium imaging movies by **line-by-line derotation** that can be fed into standard analysis pipelines such as [suite2p](https://github.com/MouseLand/suite2p)
-- Estimate the **center of rotation** using Bayesian optimization
+- Estimate the **center of rotation** using Bayesian optimization (tested on synthetic data with a known center of rotation)
 - Validate improvements to the derotation algorithm and pipelines using synthetic data
 - Verify the quality of the derotation using debugging plotting tools
 - Batch-process multiple datasets with consistent configuration files
 
+The pipelines (`FullPipeline` and `IncrementalPipeline`) expect the input format of the setup they were built for: a TIFF movie, the analog signals from ScanImage and the rotation motor (frame clock, line clock, rotation-on and motor ticks, as a `.npy` or `.bin` file) and a table of rotation speeds and directions (`.csv` or `.mat`). See [Data Format and Requirements](https://derotation.neuroinformatics.dev/user_guide/key_concepts.html#data-format-and-requirements) for the exact layout. For data in another format, call the core function `derotate_an_image_array_line_by_line` directly with the movie and one angle per line.
+
 ## Data Source & Funding
 
-Sample data used for examples and figures can be found [on GIN](https://gin.g-node.org/neuroinformatics/derotation_examples).
+Sample data used for examples and figures can be found [on GIN](https://gin.swc.ucl.ac.uk/neuroinformatics/derotation_examples).
 
 All microscopy data has been acquired with a 3-photon microscope by [Simon Weiler](https://github.com/simonweiler) in the [Margrie Lab](https://www.sainsburywellcome.org/web/groups/margrie-lab) as described by [Cloves and Margrie](https://doi.org/10.1364/BOE.544383).
 

@@ -14,8 +14,7 @@ def get_len_stack():
 
 
 def get_image_stack(len_stack):
-    image_stack = np.array([np.array(dog) for _ in range(len_stack)])
-    return image_stack
+    return np.array([np.array(dog) for _ in range(len_stack)])
 
 
 def get_n_lines(image_stack):
@@ -33,15 +32,21 @@ def get_angles(kind, n_lines, n_total_lines):
         rotation = (
             np.sin(np.linspace(0, 2 * np.pi, n_total_lines - n_lines)) * 360
         )
+    else:
+        raise ValueError(f"Unknown rotation kind: {kind}")
+
     all_angles = np.zeros(n_total_lines)
     all_angles[n_lines // 2 : -n_lines // 2] = rotation
-
     return all_angles
 
 
 def regenerate_images_for_testing(image_stack, n_lines, n_total_lines):
     pipeline = FullPipeline.__new__(FullPipeline)
     pipeline.image_stack = image_stack
+
+    pipeline.offset = pipeline.find_image_offset(image_stack[0])
+    pipeline.rotation_plane_angle = 0
+    pipeline.rotation_plane_orientation = 0
 
     for kind in ["uniform", "sinusoidal"]:
         pipeline.rot_deg_line = get_angles(kind, n_lines, n_total_lines)
@@ -55,14 +60,7 @@ def regenerate_images_for_testing(image_stack, n_lines, n_total_lines):
         for i, image in enumerate(derotated_images):
             image = Image.fromarray(image.astype("uint8"))
             save_image_in_test_folder(
-                f"{kind}_rotation", f"rotated_dog_{i + 1}.png", image
+                f"{kind}_rotation",
+                f"rotated_dog_{i + 1}.png",
+                image,
             )
-
-
-if __name__ == "__main__":
-    stack_len = 10
-    stack = get_image_stack(stack_len)
-    lines_n = stack.shape[1]
-    total_lines = stack.shape[0] * lines_n
-
-    regenerate_images_for_testing(stack, lines_n, total_lines)

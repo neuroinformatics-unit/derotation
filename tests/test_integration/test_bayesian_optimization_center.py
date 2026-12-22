@@ -41,6 +41,8 @@ def test_bayesian_optimization_finds_known_center(
         blank_pixels_value=0,
         center=image_center,
         delta=10,
+        init_points=10,
+        n_iter=40,
         debug_plots_folder=tmp_path,
     ).optimize()
 

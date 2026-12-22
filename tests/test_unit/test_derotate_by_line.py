@@ -96,6 +96,30 @@ def test_derotate_cropped_image_matches_cropped_square_result():
     assert np.mean(cropped[filled] == expected[filled]) > 0.99
 
 
+def test_derotation_does_not_leave_blank_holes_inside_image():
+    """Derotation should not leave significant blank gaps in the image."""
+    num_frames, size = 180, 256
+    image_stack = np.full((num_frames, size, size), 255, dtype=np.uint8)
+    rot_deg_line = 90 * np.sin(np.linspace(0, 4 * np.pi, num_frames * size))
+
+    derotated = derotate_an_image_array_line_by_line(
+        image_stack,
+        rot_deg_line,
+        blank_pixels_value=0,
+    )
+
+    rows, cols = np.ogrid[:size, :size]
+    inside = (rows - (size - 1) / 2) ** 2 + (cols - (size - 1) / 2) ** 2 <= (
+        size / 2 - 2
+    ) ** 2
+
+    blank_percent = np.array(
+        [100 * np.mean(frame[inside] == 0) for frame in derotated]
+    )
+
+    assert np.all(blank_percent == 0)
+
+
 @pytest.mark.parametrize("num_angles", [3 * 32 - 1, 3 * 32 + 1])
 def test_wrong_number_of_angles_raises(num_angles):
     image_stack = np.zeros((3, 32, 32))

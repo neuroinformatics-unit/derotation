@@ -1,8 +1,10 @@
-﻿import numpy as np
+import numpy as np
 from PIL import Image
 
 from derotation.analysis.full_derotation_pipeline import FullPipeline
-from tests.test_regression.recreate_target.shared import save_image_in_test_folder
+from tests.test_regression.recreate_target.shared import (
+    save_image_in_test_folder,
+)
 
 dog = Image.open("tests/images/dog.png").convert("L")
 
@@ -27,9 +29,9 @@ def get_angles(kind, n_lines, n_total_lines):
     if kind == "uniform":
         rotation = np.linspace(0, 360, n_total_lines - n_lines)
     elif kind == "sinusoidal":
-        rotation = np.sin(
-            np.linspace(0, 2 * np.pi, n_total_lines - n_lines)
-        ) * 360
+        rotation = (
+            np.sin(np.linspace(0, 2 * np.pi, n_total_lines - n_lines)) * 360
+        )
     else:
         raise ValueError(f"Unknown rotation kind: {kind}")
 
@@ -62,5 +64,3 @@ def regenerate_images_for_testing(image_stack, n_lines, n_total_lines):
                 f"rotated_dog_{i + 1}.png",
                 image,
             )
-
-

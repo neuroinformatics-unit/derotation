@@ -5,7 +5,10 @@ across all frames. The function uses the ``blob_log`` function from the
 ``skimage.feature`` module to detect the blobs and the DBSCAN algorithm from
 the ``sklearn.cluster`` module to cluster the blobs based on proximity. The
 function returns the peak to peak distance of the centers of the most detected
-blob."""
+blob.
+
+The ``correlation_with_original`` function measures how well a derotated
+synthetic stack matches the image it was made from, frame by frame."""
 
 from collections import Counter
 from pathlib import Path
@@ -144,3 +147,42 @@ def ptd_of_most_detected_blob(
         plt.close()
 
     return ptp
+
+
+def correlation_with_original(
+    original: np.ndarray, derotated_stack: np.ndarray
+) -> np.ndarray:
+    """Correlate each derotated frame with the original, unrotated image.
+
+    Use it on synthetic data, where the image before rotation is known: a
+    perfect derotation gives 1 for every frame. Only the pixels inside the
+    disk centred on the image centre, 3 pixels in from the nearest edge, are
+    compared: they stay inside the field of view at every angle when the
+    rotation is around the centre, and the margin skips the ragged rim.
+
+    Parameters
+    ----------
+    original : np.ndarray
+        The 2D image before rotation.
+    derotated_stack : np.ndarray
+        The derotated stack, with shape (frames, height, width).
+
+    Returns
+    -------
+    np.ndarray
+        The Pearson correlation of each frame with the original, with shape
+        (frames,).
+    """
+    height, width = original.shape
+    rows, cols = np.ogrid[:height, :width]
+    center_y, center_x = (height - 1) / 2, (width - 1) / 2
+    radius = min(center_y, center_x) - 3
+    inside = (rows - center_y) ** 2 + (cols - center_x) ** 2 <= radius**2
+
+    reference = original[inside].astype(float)
+    return np.array(
+        [
+            np.corrcoef(reference, frame[inside].astype(float))[0, 1]
+            for frame in derotated_stack
+        ]
+    )
